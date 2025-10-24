@@ -7,17 +7,7 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
-echo -e "${BLUE}🚀 Setting up Vite React Tailwind v3 project ${NC}"
-
-# Create Vite React project
-echo -e "${BLUE}📦 Creating Vite React project...${NC}"
-npm create vite@latest . -- --template react
-
-# Install dependencies
-echo -e "${BLUE}📥 Installing dependencies...${NC}"
-npm install
-
-# Install Tailwind CSS v3 and related packages (explicitly specify v3)
+# Install Tailwind CSS v3 and related packages
 echo -e "${BLUE}🎨 Installing Tailwind CSS v3...${NC}"
 npm install -D tailwindcss@^3 postcss@latest autoprefixer@latest
 
@@ -36,7 +26,7 @@ echo -e "${BLUE}📁 Creating directory structure...${NC}"
 mkdir -p src/{assets,components/layout,context,pages,services}
 mkdir -p public/images
 
-# Create Tailwind config (v3 compatible)
+# Create Tailwind config with dark mode support
 cat > tailwind.config.js << 'EOF'
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -44,8 +34,24 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
+  darkMode: 'class',
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        primary: {
+          50: '#eff6ff',
+          100: '#dbeafe',
+          200: '#bfdbfe',
+          300: '#93c5fd',
+          400: '#60a5fa',
+          500: '#3b82f6',
+          600: '#2563eb',
+          700: '#1d4ed8',
+          800: '#1e40af',
+          900: '#1e3a8a',
+        },
+      },
+    },
   },
   plugins: [],
 }
@@ -69,32 +75,32 @@ cat > src/index.css << 'EOF'
 
 @layer base {
   body {
-    @apply bg-gray-50 text-gray-900;
+    @apply bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100;
   }
 }
 
 @layer components {
   .sidebar {
-    @apply bg-white shadow-lg border-r border-gray-200;
+    @apply bg-white shadow-lg border-r border-gray-200 dark:bg-gray-800 dark:border-gray-700;
   }
   
   .navbar {
-    @apply bg-white shadow-sm border-b border-gray-200;
+    @apply bg-white shadow-sm border-b border-gray-200 dark:bg-gray-800 dark:border-gray-700;
   }
   
   .btn-primary {
-    @apply bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200;
+    @apply bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 dark:bg-blue-500 dark:hover:bg-blue-600;
   }
   
   .btn-secondary {
-    @apply bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-lg transition-colors duration-200;
+    @apply bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-lg transition-colors duration-200 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200;
   }
 }
 EOF
 
 # Create AuthContext
 cat > src/context/AuthContext.jsx << 'EOF'
-import React, { createContext, useContext, useReducer } from 'react';
+import React, { createContext, useContext, useReducer, useEffect } from 'react';
 
 const AuthContext = createContext();
 
@@ -135,6 +141,11 @@ const authReducer = (state, action) => {
         ...state,
         theme: state.theme === 'light' ? 'dark' : 'light',
       };
+    case 'SET_THEME':
+      return {
+        ...state,
+        theme: action.payload,
+      };
     case 'ADD_NOTIFICATION':
       return {
         ...state,
@@ -153,6 +164,15 @@ const authReducer = (state, action) => {
 export const AuthProvider = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
+  // Apply theme to document on mount and when theme changes
+  useEffect(() => {
+    if (state.theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [state.theme]);
+
   const login = (userData) => {
     dispatch({ type: 'LOGIN_START' });
     // Simulate API call
@@ -169,6 +189,10 @@ export const AuthProvider = ({ children }) => {
 
   const toggleTheme = () => {
     dispatch({ type: 'TOGGLE_THEME' });
+  };
+
+  const setTheme = (theme) => {
+    dispatch({ type: 'SET_THEME', payload: theme });
   };
 
   const addNotification = (message, type = 'info') => {
@@ -197,6 +221,7 @@ export const AuthProvider = ({ children }) => {
         login,
         logout,
         toggleTheme,
+        setTheme,
         addNotification,
         removeNotification,
       }}
@@ -242,25 +267,25 @@ const Layout = ({ children }) => {
   ];
 
   return (
-    <div className={`min-h-screen bg-gray-50 ${theme === 'dark' ? 'dark' : ''}`}>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Navbar */}
       <nav className="navbar fixed top-0 left-0 right-0 z-50 px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             >
-              {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
+              {sidebarOpen ? <X size={20} className="text-gray-700 dark:text-gray-300" /> : <Menu size={20} className="text-gray-700 dark:text-gray-300" />}
             </button>
-            <h1 className="text-xl font-semibold text-gray-800">OM Project</h1>
+            <h1 className="text-xl font-semibold text-gray-800 dark:text-gray-200">Alyss</h1>
           </div>
           
           <div className="flex items-center space-x-3">
             {/* Notifications */}
             <div className="relative">
-              <button className="p-2 rounded-lg hover:bg-gray-100 transition-colors relative">
-                <Bell size={20} />
+              <button className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors relative">
+                <Bell size={20} className="text-gray-700 dark:text-gray-300" />
                 {notifications.length > 0 && (
                   <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
                     {notifications.length}
@@ -272,9 +297,9 @@ const Layout = ({ children }) => {
             {/* Theme Toggle */}
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             >
-              {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
+              {theme === 'light' ? <Moon size={20} className="text-gray-700" /> : <Sun size={20} className="text-yellow-400" />}
             </button>
             
             {/* User Menu */}
@@ -283,18 +308,18 @@ const Layout = ({ children }) => {
                 <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-medium">
                   {user.name?.charAt(0) || 'U'}
                 </div>
-                <span className="hidden md:block text-sm font-medium text-gray-700">
+                <span className="hidden md:block text-sm font-medium text-gray-700 dark:text-gray-300">
                   {user.name}
                 </span>
                 <button
                   onClick={logout}
-                  className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-gray-600"
+                  className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-400"
                 >
                   <LogOut size={16} />
                 </button>
               </div>
             ) : (
-              <div className="text-sm text-gray-500">Not logged in</div>
+              <div className="text-sm text-gray-500 dark:text-gray-400">Not logged in</div>
             )}
           </div>
         </div>
@@ -312,7 +337,7 @@ const Layout = ({ children }) => {
                 return (
                   <button
                     key={item.path}
-                    className="w-full flex items-center space-x-3 px-4 py-3 text-left rounded-lg hover:bg-gray-100 transition-colors duration-200 text-gray-700 hover:text-gray-900"
+                    className="w-full flex items-center space-x-3 px-4 py-3 text-left rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100"
                   >
                     <Icon size={20} />
                     <span className="font-medium">{item.label}</span>
@@ -404,18 +429,18 @@ const Home = () => {
   return (
     <div className="max-w-4xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">
-          Welcome to OM Project
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+          Welcome to Alyss
         </h1>
-        <p className="text-gray-600">
-          This is your home page demonstrating the context functionality and layout system.
+        <p className="text-gray-600 dark:text-gray-400">
+          This is your home page demonstrating the context functionality and layout system with dark mode support.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {/* Authentication Section */}
-        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Authentication</h2>
+        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Authentication</h2>
           
           {isAuthenticated ? (
             <div className="space-y-4">
@@ -424,8 +449,8 @@ const Home = () => {
                   {user?.name?.charAt(0)}
                 </div>
                 <div>
-                  <p className="font-medium text-gray-900">{user?.name}</p>
-                  <p className="text-sm text-gray-500">{user?.email}</p>
+                  <p className="font-medium text-gray-900 dark:text-gray-100">{user?.name}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{user?.email}</p>
                 </div>
               </div>
               <button
@@ -438,7 +463,7 @@ const Home = () => {
             </div>
           ) : (
             <div className="space-y-4">
-              <p className="text-gray-600">Not authenticated</p>
+              <p className="text-gray-600 dark:text-gray-400">Not authenticated</p>
               <button
                 onClick={handleTestLogin}
                 disabled={isLoading}
@@ -452,10 +477,10 @@ const Home = () => {
         </div>
 
         {/* Theme Section */}
-        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Theme</h2>
+        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Theme</h2>
           <div className="space-y-4">
-            <p className="text-gray-600">Current theme: <strong>{theme}</strong></p>
+            <p className="text-gray-600 dark:text-gray-400">Current theme: <strong className="text-gray-900 dark:text-gray-100">{theme}</strong></p>
             <button
               onClick={toggleTheme}
               className="w-full btn-secondary flex items-center justify-center space-x-2"
@@ -467,11 +492,11 @@ const Home = () => {
         </div>
 
         {/* Notifications Section */}
-        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Notifications</h2>
+        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Notifications</h2>
           <div className="space-y-3">
-            <p className="text-gray-600">
-              Active: <strong>{notifications.length}</strong>
+            <p className="text-gray-600 dark:text-gray-400">
+              Active: <strong className="text-gray-900 dark:text-gray-100">{notifications.length}</strong>
             </p>
             <div className="space-y-2">
               <button
@@ -508,13 +533,13 @@ const Home = () => {
           { label: 'Revenue', value: '$12,345', change: '+8%' },
           { label: 'Growth', value: '23%', change: '+3%' },
         ].map((stat, index) => (
-          <div key={index} className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
+          <div key={index} className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">{stat.label}</p>
-                <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{stat.label}</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{stat.value}</p>
               </div>
-              <div className="text-sm font-medium text-green-600">
+              <div className="text-sm font-medium text-green-600 dark:text-green-400">
                 {stat.change}
               </div>
             </div>
@@ -523,9 +548,9 @@ const Home = () => {
       </div>
 
       {/* Recent Activity */}
-      <div className="mt-8 bg-white rounded-lg shadow-sm border border-gray-200">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-medium text-gray-900">Recent Activity</h3>
+      <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+        <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+          <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">Recent Activity</h3>
         </div>
         <div className="p-6">
           <div className="space-y-4">
@@ -536,10 +561,10 @@ const Home = () => {
             ].map((activity, index) => (
               <div key={index} className="flex items-center justify-between py-2">
                 <div>
-                  <p className="font-medium text-gray-900">{activity.action}</p>
-                  <p className="text-sm text-gray-500">by {activity.user}</p>
+                  <p className="font-medium text-gray-900 dark:text-gray-100">{activity.action}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">by {activity.user}</p>
                 </div>
-                <div className="text-sm text-gray-500">
+                <div className="text-sm text-gray-500 dark:text-gray-400">
                   {activity.time}
                 </div>
               </div>
@@ -560,18 +585,18 @@ import React from 'react';
 
 const TailwindTest = () => {
   return (
-    <div className="p-6 max-w-md mx-auto bg-white rounded-xl shadow-lg flex items-center space-x-4">
+    <div className="p-6 max-w-md mx-auto bg-white dark:bg-gray-800 rounded-xl shadow-lg flex items-center space-x-4">
       <div className="shrink-0">
         <div className="h-12 w-12 bg-blue-500 rounded-full flex items-center justify-center">
           <span className="text-white font-bold">✓</span>
         </div>
       </div>
       <div>
-        <div className="text-xl font-medium text-black">Tailwind CSS v3 Working!</div>
-        <p className="text-slate-500">This component confirms Tailwind is properly configured.</p>
+        <div className="text-xl font-medium text-black dark:text-white">Tailwind CSS v3 Working!</div>
+        <p className="text-slate-500 dark:text-slate-400">This component confirms Tailwind is properly configured with dark mode.</p>
         <div className="mt-2 space-x-2">
-          <span className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">v3</span>
-          <span className="inline-block bg-green-100 text-green-800 text-xs px-2 py-1 rounded">Working</span>
+          <span className="inline-block bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-xs px-2 py-1 rounded">v3</span>
+          <span className="inline-block bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 text-xs px-2 py-1 rounded">Working</span>
         </div>
       </div>
     </div>
@@ -673,14 +698,14 @@ function App() {
             <Route path="/test" element={<TailwindTest />} />
             <Route path="/users" element={
               <div className="text-center py-12">
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Users Page</h2>
-                <p className="text-gray-600">This page is under construction.</p>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">Users Page</h2>
+                <p className="text-gray-600 dark:text-gray-400">This page is under construction.</p>
               </div>
             } />
             <Route path="/settings" element={
               <div className="text-center py-12">
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Settings Page</h2>
-                <p className="text-gray-600">This page is under construction.</p>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">Settings Page</h2>
+                <p className="text-gray-600 dark:text-gray-400">This page is under construction.</p>
               </div>
             } />
           </Routes>
@@ -694,227 +719,7 @@ export default App;
 EOF
 
 # Update package.json name
-npm pkg set name="om"
-
-# Create a comprehensive README
-cat > README.md << 'EOF'
-# OM Project
-
-A modern React application built with Vite, Tailwind CSS v3, and React Router.
-
-## 🚀 Features
-
-- ⚡ **Vite** for lightning-fast development
-- ⚛️ **React 18** with modern hooks
-- 🎨 **Tailwind CSS v3** for utility-first styling
-- 🧭 **React Router** for client-side navigation
-- 🔄 **Context API** for state management
-- 📱 **Responsive Design** - mobile-first approach
-- 🌗 **Dark/Light Theme** support
-- 🔔 **Notification System** with auto-dismiss
-- 🎯 **Modern UI Components** with Lucide icons
-
-## 🛠️ Getting Started
-
-### Prerequisites
-
-- Node.js (16.0 or higher)
-- npm or yarn
-
-### Installation
-
-```bash
-npm install
-```
-
-### Development
-
-```bash
-npm run dev
-```
-
-Visit `http://localhost:5173` to see your application.
-
-### Build for Production
-
-```bash
-npm run build
-```
-
-### Preview Production Build
-
-```bash
-npm run preview
-```
-
-## 📁 Project Structure
-
-```
-src/
-├── assets/              # Static assets (images, icons)
-├── components/          # Reusable React components
-│   ├── layout/          # Layout components (Layout, Navigation)
-│   └── TailwindTest.jsx # Component to test Tailwind setup
-├── context/             # React context providers
-│   └── AuthContext.jsx  # Authentication and global state
-├── pages/               # Page components
-│   └── Home.jsx         # Homepage component
-└── services/            # API services and utilities
-    └── api.js           # API service class
-```
-
-## 🎨 Tailwind CSS v3
-
-This project uses **Tailwind CSS v3** with the following configuration:
-
-- **Content paths**: Configured to scan all JSX/TSX files
-- **Custom components**: Pre-built button and layout classes
-- **Responsive design**: Mobile-first approach
-- **Color scheme**: Professional gray/blue palette
-
-### Custom Components Available
-
-- `.btn-primary` - Primary action buttons
-- `.btn-secondary` - Secondary action buttons
-- `.sidebar` - Sidebar navigation styling
-- `.navbar` - Top navigation styling
-
-## 🔄 Context Features
-
-The `AuthContext` provides:
-
-- **User Authentication**: Login/logout state management
-- **Theme Management**: Light/dark theme switching
-- **Notifications**: Toast-style notification system
-- **Loading States**: Loading indicators for async operations
-
-### Using the Context
-
-```jsx
-import { useAuth } from '../context/AuthContext';
-
-const YourComponent = () => {
-  const { 
-    user, 
-    isAuthenticated, 
-    login, 
-    logout, 
-    addNotification 
-  } = useAuth();
-
-  // Use the context values and methods
-};
-```
-
-## 🧩 Components
-
-### Layout Component
-- Responsive sidebar navigation
-- Top navigation bar with user menu
-- Theme toggle functionality
-- Notification display
-- Mobile-friendly hamburger menu
-
-### Home Component
-- Context functionality demonstration
-- Interactive examples
-- Statistics dashboard cards
-- Recent activity feed
-
-### TailwindTest Component
-- Confirms Tailwind CSS is working properly
-- Available at `/test` route
-
-## 🎛️ Customization
-
-### Tailwind Configuration
-
-Modify `tailwind.config.js` to customize:
-- Color palette
-- Spacing scale
-- Typography
-- Breakpoints
-- Custom utilities
-
-### Global Styles
-
-Edit `src/index.css` to add:
-- Custom @layer components
-- Global base styles
-- CSS custom properties
-
-### Theme System
-
-The theme system supports:
-- Light/dark mode toggle
-- Persistent theme preference
-- CSS class-based theme switching
-
-## 🔗 API Integration
-
-The project includes a pre-configured API service class:
-
-```javascript
-import { apiService } from '../services/api';
-
-// GET request
-const data = await apiService.get('/endpoint');
-
-// POST request
-const result = await apiService.post('/endpoint', { data });
-```
-
-## 📚 Available Routes
-
-- `/` - Home dashboard
-- `/test` - Tailwind CSS test page
-- `/users` - Users management (placeholder)
-- `/settings` - Application settings (placeholder)
-
-## 🎯 Development Tips
-
-1. **Hot Reloading**: Changes are reflected instantly during development
-2. **Tailwind IntelliSense**: Install the Tailwind CSS IntelliSense extension for VS Code
-3. **Component Development**: Use the `/test` route to test new components
-4. **State Management**: Extend the AuthContext for additional global state needs
-
-## 🐛 Troubleshooting
-
-### Tailwind CSS Not Working
-
-This script ensures Tailwind CSS v3 is properly installed and configured. If you encounter issues:
-
-1. Check that PostCSS is configured correctly
-2. Verify Tailwind directives are in `src/index.css`
-3. Ensure content paths in `tailwind.config.js` are correct
-4. Restart the development server
-
-### Module Not Found Errors
-
-If you see import errors:
-1. Run `npm install` to ensure all dependencies are installed
-2. Check file paths and component exports
-3. Verify React Router setup in `App.jsx`
-
-## 🚀 Deployment
-
-This project can be deployed to:
-- Vercel
-- Netlify
-- GitHub Pages
-- Any static hosting service
-
-Build command: `npm run build`
-Output directory: `dist`
-
-## 📄 License
-
-MIT License - feel free to use this project as a starting point for your applications.
-
----
-
-Happy coding! 🎉
-EOF
+npm pkg set name="alyss"
 
 # Create .gitignore if it doesn't exist
 if [ ! -f .gitignore ]; then
@@ -978,30 +783,31 @@ fi
 rm -rf dist
 
 echo
-echo -e "${GREEN}✅ Project setup completed successfully!${NC}"
+echo -e "${GREEN}✅ Alyss project setup completed successfully!${NC}"
 echo
 echo -e "${BLUE}📋 Setup Summary:${NC}"
-echo -e "${GREEN}   ✓ Vite React project created${NC}"
-echo -e "${GREEN}   ✓ Tailwind CSS v3 installed and configured${NC}"
+echo -e "${GREEN}   ✓ Vite React project configured${NC}"
+echo -e "${GREEN}   ✓ Tailwind CSS v3 installed with dark mode support${NC}"
 echo -e "${GREEN}   ✓ PostCSS configuration optimized${NC}"
 echo -e "${GREEN}   ✓ React Router and Lucide React installed${NC}"
 echo -e "${GREEN}   ✓ Project structure created${NC}"
-echo -e "${GREEN}   ✓ Context and components generated${NC}"
+echo -e "${GREEN}   ✓ Context with theme management generated${NC}"
 echo -e "${GREEN}   ✓ API service configured${NC}"
-echo -e "${GREEN}   ✓ Documentation created${NC}"
+echo -e "${GREEN}   ✓ Dark mode fully integrated${NC}"
 
 echo
 echo -e "${YELLOW}🚀 Next Steps:${NC}"
 echo -e "   1. npm run dev"
 echo -e "   2. Open http://localhost:5173"
-echo -e "   3. Visit http://localhost:5173/test to verify Tailwind CSS"
-echo
+echo -e "   3. Test dark mode with the theme toggle button"
+echo -e "   4. Visit http://localhost:5173/test to verify Tailwind CSS"
 
+echo
 echo -e "${BLUE}💡 Pro Tips:${NC}"
+echo -e "${GREEN}   • Dark mode is controlled via the theme state in AuthContext${NC}"
+echo -e "${GREEN}   • Theme automatically applies 'dark' class to${NC}"
 echo -e "${GREEN}   • Install Tailwind CSS IntelliSense extension for VS Code${NC}"
 echo -e "${GREEN}   • Use the /test route to verify Tailwind CSS is working${NC}"
-echo -e "${GREEN}   • Check the README.md for detailed documentation${NC}"
-echo -e "${GREEN}   • Customize colors and components in tailwind.config.js${NC}"
 
 echo
 echo -e "${GREEN}🎉 Happy coding with Tailwind CSS v3!${NC}"
